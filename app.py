@@ -1,5 +1,12 @@
-
 import streamlit as st
+import io
+import sys
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROJECT_DIR))
+
+from tender_analyzer import analyze_tender
 
 st.set_page_config(
     page_title="TenderPilot AI",
@@ -8,64 +15,69 @@ st.set_page_config(
 )
 
 st.title("🏗️ TenderPilot AI")
-st.subheader("Smart Government Tender Automation Platform")
+st.caption("Government Tender Analysis Assistant")
 
 st.sidebar.title("TenderPilot AI")
 menu = st.sidebar.radio(
     "Main Menu",
-    [
-        "Dashboard",
-        "Upload Tender",
-        "Company Profile",
-        "Tender Analysis",
-        "Document Checklist",
-        "BOQ & Bid Preparation",
-        "Reports"
-    ]
+    ["Dashboard", "Upload & Analyze Tender", "Company Profile", "Reports"]
 )
 
 if menu == "Dashboard":
-    st.title("Dashboard")
-    st.write("Welcome to TenderPilot AI")
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total Tenders", "0")
-    col2.metric("Eligible Tenders", "0")
-    col3.metric("Bids Prepared", "0")
-    st.info("Upload a tender PDF to begin.")
+    st.header("Dashboard")
+    st.info("Upload a tender PDF to start its analysis.")
 
-elif menu == "Upload Tender":
-    st.title("Upload New Tender")
+elif menu == "Upload & Analyze Tender":
+    st.header("Upload Tender PDF")
+
     uploaded_file = st.file_uploader(
-        "Select Tender PDF",
+        "Choose a tender PDF",
         type=["pdf"]
     )
+
     if uploaded_file:
-        st.success("Tender PDF uploaded successfully!")
-        st.write("File Name:", uploaded_file.name)
+        st.success(f"Uploaded: {uploaded_file.name}")
+
+        if st.button("Analyze Tender", type="primary"):
+            try:
+                pdf_data = io.BytesIO(uploaded_file.getvalue())
+                result = analyze_tender(pdf_data)
+
+                st.subheader("Analysis Results")
+
+                st.write("**Tender Title:**", result["tender_title"])
+                st.metric("EMD Amount", "₹ " + result["emd_amount"])
+                st.write(
+                    "**Submission Date Candidates:**",
+                    ", ".join(result["submission_deadline_candidates"])
+                    if result["submission_deadline_candidates"]
+                    else "Not found – manual review required"
+                )
+                st.write("**Category:**", result["category"])
+                st.write("**Total PDF Pages:**", result["total_pages"])
+
+                st.warning(
+                    "Please verify dates, EMD and eligibility "
+                    "against the original tender before making a bid decision."
+                )
+
+                with st.expander("View extracted PDF text"):
+                    st.text(result["text"][:12000])
+
+                st.download_button(
+                    "Download Extracted Text",
+                    data=result["text"],
+                    file_name="tender_extracted_text.txt",
+                    mime="text/plain"
+                )
+
+            except Exception as e:
+                st.error(f"PDF analysis failed: {e}")
 
 elif menu == "Company Profile":
-    st.title("Company Profile")
-    st.text_input("Company Name")
-    st.text_input("GST Number")
-    st.text_input("PAN Number")
-    st.text_input("Company Registration Number")
-    st.text_area("Civil Work Experience")
-    st.text_area("Electrical Work Experience")
-    st.text_area("Railway Work Experience")
-    st.button("Save Company Profile")
-
-elif menu == "Tender Analysis":
-    st.title("AI Tender Analysis")
-    st.info("Tender analysis module will be connected here.")
-
-elif menu == "Document Checklist":
-    st.title("Required Document Checklist")
-    st.info("Automatic document checklist will be connected here.")
-
-elif menu == "BOQ & Bid Preparation":
-    st.title("BOQ & Bid Preparation")
-    st.info("BOQ automation will be connected here.")
+    st.header("Company Profile")
+    st.info("Company profile saving will be added in a later step.")
 
 elif menu == "Reports":
-    st.title("Tender Reports")
-    st.info("Tender reports will appear here.")
+    st.header("Tender Reports")
+    st.info("Analysis reports will appear here.")
