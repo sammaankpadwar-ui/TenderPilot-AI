@@ -76,7 +76,45 @@ elif menu == "Upload & Analyze Tender":
 
 elif menu == "Company Profile":
     st.header("Company Profile")
-    st.info("Company profile saving will be added in a later step.")
+    st.write("Enter your company details and work capabilities.")
+
+    with st.form("company_profile_form"):
+        company_name = st.text_input("Company Name")
+        city = st.text_input("City")
+        state = st.text_input("State")
+
+        capabilities = st.multiselect(
+            "Work Categories",
+            ["Civil Construction", "Electrical Infrastructure", "Railway Work"]
+        )
+
+        civil_experience = st.number_input(
+            "Civil Work Experience (Years)", min_value=0, step=1
+        )
+        electrical_experience = st.number_input(
+            "Electrical Work Experience (Years)", min_value=0, step=1
+        )
+        railway_experience = st.number_input(
+            "Railway Work Experience (Years)", min_value=0, step=1
+        )
+
+        submitted = st.form_submit_button("Save Company Profile")
+
+    if submitted:
+        st.session_state["company_profile"] = {
+            "company_name": company_name,
+            "city": city,
+            "state": state,
+            "capabilities": capabilities,
+            "civil_experience": civil_experience,
+            "electrical_experience": electrical_experience,
+            "railway_experience": railway_experience
+        }
+        st.success("Company profile saved for this session!")
+
+    if "company_profile" in st.session_state:
+        st.subheader("Current Company Profile")
+        st.json(st.session_state["company_profile"])
 
 elif menu == "Reports":
     st.header("Tender Reports")
